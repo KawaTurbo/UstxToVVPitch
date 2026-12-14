@@ -1,0 +1,51 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+
+    steps:
+      # 1. リポジトリのソースコードを取得
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. .NET 10.0 SDK をセットアップ
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      # 3. 発行（Publish）を実行
+      # .csproj に README.txt 等のコピー設定があるため、そのまま ./publish に出力されます
+      - name: Publish application
+        run: >
+          dotnet publish UstxToTxt/UstxToTxt.csproj
+          -c Release
+          -r win-x64
+          --self-contained false
+          -p:PublishSingleFile=true
+          -p:DebugType=None
+          -p:DebugSymbols=false
+          -o ./publish
+
+      # 4. 出力されたファイル一式をZIPに圧縮
+      # ファイル名例: UstxToTxt-v0.0.0-alpha-win-x64.zip
+      - name: Create ZIP archive
+        shell: pwsh
+        run: Compress-Archive -Path ./publish/* -DestinationPath ./UstxToTxt-${{ github.ref_name }}-win-x64.zip
+
+      # 5. GitHub Releases を作成してZIPを添付
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ./UstxToTxt-${{ github.ref_name }}-win-x64.zip
+          generate_release_notes: true
+          draft: true
