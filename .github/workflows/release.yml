@@ -27,7 +27,7 @@ jobs:
       # .csproj に README.txt 等のコピー設定があるため、そのまま ./publish に出力されます
       - name: Publish application
         run: >
-          dotnet publish UstxToTxt/UstxToTxt.csproj
+          dotnet publish UstxToVVPitch.csproj
           -c Release
           -r win-x64
           --self-contained false
